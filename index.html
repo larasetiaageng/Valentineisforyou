@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Happy Valentine, Sumi</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:#050505;
+  color:#eee;
+  font-family:Georgia, serif;
+  line-height:1.9;
+  overflow-x:hidden;
+  transition:background 1.2s ease;
+}
+
+/* CANVAS */
+canvas{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* SECTIONS */
+.scene{
+  min-height:100vh;
+  padding:90px 24px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  position:relative;
+  z-index:2;
+}
+.scene p{
+  max-width:760px;
+  font-size:18px;
+}
+.kr{
+  font-size:15px;
+  opacity:.65;
+  margin-top:6px;
+}
+
+/* REVEAL */
+.line{
+  opacity:0;
+  transform:translateY(18px);
+  transition:opacity 1.6s ease, transform 1.6s ease;
+}
+.line.show{
+  opacity:1;
+  transform:none;
+}
+
+/* INSTRUCTION */
+.instruction{
+  position:fixed;
+  right:18px;
+  bottom:20px;
+  font-size:13px;
+  opacity:.5;
+  z-index:5;
+}
+
+/* BUTTONS */
+.btn{
+  margin-top:24px;
+  padding:10px 28px;
+  border:1px solid rgba(255,255,255,.35);
+  background:none;
+  color:#c8aa78;
+  font-family:inherit;
+  font-size:15px;
+  cursor:pointer;
+}
+.btn:hover{background:rgba(255,255,255,.06)}
+
+/* CHOICE */
+.choice-group{
+  margin-top:30px;
+}
+.choice{
+  display:block;
+  margin:10px auto;
+}
+
+/* OVERLAY */
+#impact{
+  position:fixed;
+  inset:0;
+  background:#000;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .8s ease;
+  z-index:6;
+}
+#impact.show{opacity:.75}
+
+/* START */
+#start{
+  position:fixed;
+  inset:0;
+  background:#000;
+  color:#c8aa78;
+  font-size:18px;
+  border:none;
+  z-index:10;
+}
+
+/* IMAGE */
+.memory{
+  display:none;
+  margin-top:30px;
+}
+.memory img{
+  width:220px;
+  height:220px;
+  object-fit:cover;
+  border-radius:50%;
+  filter:grayscale(40%);
+}
+
+/* LOOP */
+.loop{
+  opacity:0;
+  animation:loopFade 8s ease-in-out infinite;
+}
+@keyframes loopFade{
+  0%,100%{opacity:0}
+  50%{opacity:.7}
+}
+</style>
+</head>
+
+<body>
+
+<button id="start">tap when you’re ready</button>
+<div id="impact"></div>
+<canvas id="particles"></canvas>
+
+<audio id="bgm" loop>
+  <source src="music.mp3" type="audio/mpeg">
+</audio>
+
+<div class="instruction" id="hint"></div>
+
+<!-- SCENES -->
+<div id="scenes"></div>
+
+<script>
+/* =========================
+   PARTICLES
+========================= */
+const c=document.getElementById("particles");
+const ctx=c.getContext("2d");
+let w,h,p=[];
+function resize(){w=c.width=innerWidth;h=c.height=innerHeight}
+resize();addEventListener("resize",resize);
+for(let i=0;i<120;i++){
+  p.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.4+.4,s:Math.random()*.25+.08,color:"rgba(255,255,255,.12)"});
+}
+function draw(){
+  ctx.clearRect(0,0,w,h);
+  p.forEach(e=>{
+    ctx.beginPath();
+    ctx.arc(e.x,e.y,e.r,0,Math.PI*2);
+    ctx.fillStyle=e.color;
+    ctx.fill();
+    e.y+=e.s;if(e.y>h)e.y=0;
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* =========================
+   SCENE DATA
+========================= */
+const scenesData = [
+  {t:["You’re here.","여기까지 왔네요."],i:"tap to continue"},
+  {t:["You don’t have to continue.","계속하지 않아도 괜찮아요."],i:"tap to continue"},
+  {t:["Before you read this, take a breath.","이걸 읽기 전에, 잠깐 숨을 고르고 가요."],i:"scroll slowly"},
+  {t:["There’s no rush here.","서두를 필요 없어요."],i:""},
+  {t:["Sometimes, quiet doesn’t mean empty.","가끔은, 조용하다는 게 비어 있다는 뜻은 아니에요."],i:""},
+  {t:["이 공간에서는 굳이 잘 보이려고 하지 않아도 돼요."],i:""},
+  {t:["There’s no right pace here.","정해진 속도는 없어요."],i:"scroll"},
+  {t:["Whatever you left outside this page, you don’t need to bring it in.","이 페이지 밖에 두고 온 것들은 굳이 여기까지 가져오지 않아도 돼요."],i:""},
+  {t:["This stays between us.","이건, 우리 사이에만 두고 싶어요."],i:"tap"},
+  {t:["Okay. You’re in.","이제, 들어왔어요."],i:""},
+  {t:["Before you, my days were fine.","너를 만나기 전에도 내 하루는 괜찮았어요."],i:""},
+  {t:["I wasn’t searching for anything.","뭔가를 찾고 있던 건 아니에요."],i:""},
+  {t:["Then, you appeared.","그러다, 너가 나타났어요."],i:""},
+  {t:["You said you liked me.","너는 나를 좋아한다고 말했죠."],i:""},
+  {t:["I didn’t answer right away.","바로 답하지는 못했어요."],i:""},
+  {t:["What surprised me was how safe it felt.","그 말이 편안하게 느껴졌어요."],i:""},
+  {t:["Sometimes the world keeps moving, but not living.","세상은 움직이지만 살아 있는 느낌은 아닐 때가 있어요."],i:""},
+  {t:["And then there was you.","그런데도, 너는 있었어요."],i:""},
+  {t:["I’m not rushing this.","서두르지 않아요."],i:""},
+  {t:["I’m falling for you.","너에게 점점 마음이 가고 있어요."],impact:true,i:""},
+  {t:["There’s one memory I want to keep here.","여기에 두고 싶은 기억이 하나 있어요."],memory:true,i:"open one memory"},
+  {t:["Thank you for staying this far.","여기까지 와줘서 고마워요."],i:""},
+  {t:["In whatever time we have, wherever we are, and whatever we become — I love you.","우리가 함께하는 시간이 어떤 모습이든, 어디에 있든, 그리고 어떤 사람이 되어 가든 — 나는 너를 사랑해요."],i:""},
+  {t:["Happy Valentine’s Day, Sumi Lee.","해피 발렌타인 데이, 수미."],i:""},
+  {t:["The music will end. But this moment doesn’t have to.","음악은 끝나겠지만, 이 순간은 꼭 끝나지 않아도 돼요."],loop:true,i:""},
+];
+
+/* =========================
+   RENDER
+========================= */
+const scenesEl=document.getElementById("scenes");
+scenesData.forEach((s,idx)=>{
+  const sec=document.createElement("section");
+  sec.className="scene";
+  s.t.forEach((txt,i)=>{
+    const p=document.createElement("p");
+    p.className="line";
+    p.innerText=txt;
+    if(i===1) p.classList.add("kr");
+    sec.appendChild(p);
+  });
+  if(s.memory){
+    const m=document.createElement("div");
+    m.className="memory";
+    m.innerHTML='<img src="photo.jpg">';
+    sec.appendChild(m);
+  }
+  scenesEl.appendChild(sec);
+});
+
+/* =========================
+   INTERACTION
+========================= */
+const start=document.getElementById("start");
+const bgm=document.getElementById("bgm");
+start.onclick=()=>{
+  bgm.play();
+  start.style.display="none";
+};
+
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const lines=e.target.querySelectorAll(".line");
+      lines.forEach((l,i)=>setTimeout(()=>l.classList.add("show"),i*900));
+      const idx=[...scenesEl.children].indexOf(e.target);
+      document.getElementById("hint").innerText=scenesData[idx].i||"";
+      if(scenesData[idx].impact){
+        document.getElementById("impact").classList.add("show");
+        if(navigator.vibrate) navigator.vibrate(20);
+        setTimeout(()=>document.getElementById("impact").classList.remove("show"),900);
+      }
+      if(scenesData[idx].memory){
+        setTimeout(()=>e.target.querySelector(".memory").style.display="block",1800);
+      }
+    }
+  });
+},{threshold:0.6});
+
+document.querySelectorAll(".scene").forEach(s=>observer.observe(s));
+</script>
+
+</body>
+</html>
